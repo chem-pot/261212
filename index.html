@@ -1,0 +1,1013 @@
+ 
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>다이오드 & 트랜지스터 시뮬레이션</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+            min-height: 100vh;
+            color: white;
+        }
+
+        .header {
+            text-align: center;
+            padding: 14px;
+            background: rgba(255,255,255,0.08);
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid rgba(0,212,255,0.3);
+        }
+        .header h1 {
+            font-size: 1.7em;
+            color: #00d4ff;
+            text-shadow: 0 0 20px #00d4ff;
+            margin-bottom: 3px;
+        }
+        .header p { color: #aaa; font-size: 0.82em; }
+
+        .main-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 14px;
+            gap: 12px;
+        }
+
+        /* 탭 버튼 */
+        .tab-buttons {
+            display: flex;
+            gap: 10px;
+            background: rgba(255,255,255,0.05);
+            padding: 7px;
+            border-radius: 50px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .tab-btn {
+            padding: 9px 34px;
+            border: none;
+            border-radius: 40px;
+            font-size: 0.95em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Malgun Gothic', sans-serif;
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #00d4ff, #0080ff);
+            color: white;
+            box-shadow: 0 0 18px rgba(0,212,255,0.5);
+            transform: scale(1.05);
+        }
+        .tab-btn:not(.active) {
+            background: rgba(255,255,255,0.1);
+            color: #aaa;
+        }
+        .tab-btn:hover:not(.active) {
+            background: rgba(255,255,255,0.2);
+            color: white;
+        }
+
+        /* 시뮬레이션 래퍼 */
+        .simulation-wrapper {
+            width: 100%;
+            max-width: 1100px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 16px;
+            backdrop-filter: blur(10px);
+        }
+
+        .canvas-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 14px;
+        }
+
+        canvas {
+            border-radius: 16px;
+            background: #f0f4ff;
+            border: 3px solid rgba(0,212,255,0.4);
+            box-shadow: 0 0 40px rgba(0,212,255,0.15);
+            width: 100%;
+            max-width: 1060px;
+            height: auto;
+        }
+
+        /* 컨트롤 */
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+        .control-group {
+            background: rgba(255,255,255,0.06);
+            border-radius: 12px;
+            padding: 10px 16px;
+            border: 1px solid rgba(255,255,255,0.1);
+            min-width: 175px;
+            text-align: center;
+        }
+        .control-group label {
+            display: block;
+            font-size: 0.78em;
+            color: #00d4ff;
+            margin-bottom: 8px;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+        }
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 120px;
+            height: 5px;
+            border-radius: 3px;
+            background: linear-gradient(to right, #00d4ff, #0080ff);
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px; height: 16px;
+            border-radius: 50%;
+            background: white;
+            box-shadow: 0 0 7px rgba(0,212,255,0.8);
+            cursor: pointer;
+        }
+        .voltage-display {
+            font-size: 1.05em;
+            font-weight: bold;
+            color: #ffdd00;
+            min-width: 42px;
+            text-shadow: 0 0 10px #ffdd00;
+        }
+
+        .control-btn {
+            padding: 8px 16px;
+            border: 2px solid;
+            border-radius: 8px;
+            font-size: 0.85em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Malgun Gothic', sans-serif;
+            min-width: 125px;
+        }
+        .btn-direction { border-color: #ff6b6b; color: #ff6b6b; background: transparent; }
+        .btn-direction.on { background: #ff6b6b; color: white; box-shadow: 0 0 14px rgba(255,107,107,0.5); }
+        .btn-green { border-color: #51cf66; color: #51cf66; background: transparent; }
+        .btn-green.on { background: #51cf66; color: white; box-shadow: 0 0 14px rgba(81,207,102,0.5); }
+
+        /* 상태 표시 */
+        .status-display {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        .status-box {
+            background: rgba(0,0,0,0.3);
+            border-radius: 9px;
+            padding: 8px 14px;
+            border: 1px solid rgba(255,255,255,0.1);
+            text-align: center;
+            min-width: 118px;
+        }
+        .status-box .status-label { font-size: 0.68em; color: #888; margin-bottom: 3px; }
+        .status-box .status-value { font-size: 1.05em; font-weight: bold; }
+        .status-on     { color: #51cf66; text-shadow: 0 0 8px #51cf66; }
+        .status-off    { color: #ff6b6b; text-shadow: 0 0 8px #ff6b6b; }
+        .status-normal { color: #00d4ff; text-shadow: 0 0 8px #00d4ff; }
+
+        /* ────── 설명 카드 (핵심 변경) ────── */
+        .info-section {
+            width: 100%;
+            max-width: 1100px;
+        }
+        .info-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 14px 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        /* 한 줄 가로 배치 */
+        .info-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .info-title {
+            font-size: 1em;
+            font-weight: bold;
+            color: #00d4ff;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .info-chips {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .chip {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(0,0,0,0.25);
+            border-radius: 20px;
+            padding: 5px 13px;
+            font-size: 0.82em;
+            color: #ddd;
+            border: 1px solid rgba(255,255,255,0.12);
+            white-space: nowrap;
+        }
+        .chip .chip-icon { font-size: 1em; }
+        .chip b { color: #00d4ff; }
+
+        .transistor-controls { display: none; }
+        .transistor-controls.visible { display: flex; }
+
+        @media (max-width: 650px) {
+            .header h1 { font-size: 1.2em; }
+            .info-row { flex-direction: column; align-items: flex-start; }
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 5px #00d4ff; }
+            to   { text-shadow: 0 0 20px #00d4ff, 0 0 30px #0080ff; }
+        }
+        .glow-text { animation: glow 2s infinite alternate; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1 class="glow-text">⚡ 반도체 소자 시뮬레이션</h1>
+    <p>다이오드와 트랜지스터의 동작 원리를 교과서 스타일로 확인해보세요!</p>
+</div>
+
+<div class="main-container">
+
+    <!-- 탭 -->
+    <div class="tab-buttons">
+        <button class="tab-btn active" id="diodeTab"      onclick="switchMode('diode')">🔴 다이오드</button>
+        <button class="tab-btn"        id="transistorTab" onclick="switchMode('transistor')">🟢 트랜지스터</button>
+    </div>
+
+    <!-- 시뮬레이션 -->
+    <div class="simulation-wrapper">
+        <div class="canvas-container">
+            <canvas id="simCanvas" width="1060" height="520"></canvas>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label>⚡ 전압 크기 조절</label>
+                <div class="slider-container">
+                    <span style="color:#888;font-size:.75em">0V</span>
+                    <input type="range" id="voltageSlider" min="0" max="12" value="5" step="0.5"
+                           oninput="updateVoltage(this.value)">
+                    <span style="color:#888;font-size:.75em">12V</span>
+                </div>
+                <div style="margin-top:6px">
+                    <span class="voltage-display" id="voltageDisplay">5.0V</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label>🔁 전류 방향 표시</label>
+                <button class="control-btn btn-direction on" id="directionBtn" onclick="toggleDirection()">
+                    ▶ 전류 흐름 ON
+                </button>
+            </div>
+
+            <div class="control-group" id="diodeReverseControl">
+                <label>🔄 연결 방향</label>
+                <button class="control-btn btn-green on" id="reverseBtn" onclick="toggleReverse()">
+                    ➡ 순방향 연결
+                </button>
+            </div>
+
+            <div class="control-group transistor-controls" id="transistorControl">
+                <label>🎛 베이스 전류 (스위치)</label>
+                <button class="control-btn btn-green" id="baseBtn" onclick="toggleBase()">
+                    ⭕ 베이스 OFF
+                </button>
+            </div>
+        </div>
+
+        <div class="status-display">
+            <div class="status-box">
+                <div class="status-label">현재 모드</div>
+                <div class="status-value status-normal" id="modeDisplay">다이오드</div>
+            </div>
+            <div class="status-box">
+                <div class="status-label">전류 흐름</div>
+                <div class="status-value status-on" id="currentStatus">흐름 ✓</div>
+            </div>
+            <div class="status-box">
+                <div class="status-label">전압</div>
+                <div class="status-value status-normal" id="voltageStatus">5.0 V</div>
+            </div>
+            <div class="status-box" id="extraStatus">
+                <div class="status-label">연결 방향</div>
+                <div class="status-value status-on" id="extraStatusValue">순방향</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 설명 카드 (한 줄 칩 형태) -->
+    <div class="info-section">
+        <div class="info-card">
+            <div class="info-row">
+                <span class="info-title" id="infoTitle">🔴 다이오드</span>
+                <div class="info-chips" id="infoChips"></div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+// ── 전역 상태 ──
+let mode          = 'diode';
+let voltage       = 5;
+let showDirection = true;
+let isReverse     = false;
+let baseOn        = false;
+let animFrame     = 0;
+let electrons     = [];
+
+const canvas = document.getElementById('simCanvas');
+const ctx    = canvas.getContext('2d');
+
+// ── 전자 초기화 ──
+function initElectrons() {
+    electrons = [];
+    for (let i = 0; i < 28; i++) {
+        electrons.push({
+            t:     i / 28,
+            speed: 0.0025 + Math.random() * 0.0015,
+            r:     5 + Math.random() * 3
+        });
+    }
+}
+
+// ── 둥근 사각형 경로 ──
+function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+}
+
+// ── 원자 그리기 ──
+function drawAtom(x, y, size, electronVisible, highlight) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, size, 0, Math.PI * 2);
+    ctx.fillStyle = highlight ? 'rgba(200,220,255,0.9)' : 'rgba(210,225,255,0.7)';
+    ctx.shadowBlur = highlight ? 12 : 0;
+    ctx.shadowColor = '#4af';
+    ctx.fill();
+    ctx.strokeStyle = '#7ab';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+
+    const nR = size * 0.52;
+    const grad = ctx.createRadialGradient(x - nR*0.2, y - nR*0.2, 0, x, y, nR);
+    grad.addColorStop(0, '#ff6060');
+    grad.addColorStop(1, '#cc1010');
+    ctx.beginPath();
+    ctx.arc(x, y, nR, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.strokeStyle = '#800';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = 'white';
+    ctx.font = `bold ${size * 0.55}px Arial`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('+', x, y + 1);
+
+    if (electronVisible) {
+        const ex = x + size * 0.62, ey = y + size * 0.62, eR = size * 0.28;
+        const eg = ctx.createRadialGradient(ex - eR*0.2, ey - eR*0.2, 0, ex, ey, eR);
+        eg.addColorStop(0, '#88aaff');
+        eg.addColorStop(1, '#2244cc');
+        ctx.beginPath();
+        ctx.arc(ex, ey, eR, 0, Math.PI * 2);
+        ctx.fillStyle = eg;
+        ctx.fill();
+        ctx.strokeStyle = '#112';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+        ctx.fillStyle = 'white';
+        ctx.font = `bold ${eR * 1.3}px Arial`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('−', ex, ey + 0.5);
+    }
+    ctx.textBaseline = 'alphabetic';
+}
+
+// ── 교과서 배터리 ──
+function drawTextbookBattery(x, y, w, h, volt) {
+    const intensity = volt / 12;
+    ctx.save();
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 2.5;
+    roundRect(x, y, w, h, 5);
+    ctx.fillStyle = '#ddd';
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#4488cc';
+    roundRect(x + 2, y + 2, w * 0.38, h - 4, 4);
+    ctx.fill();
+
+    const posW = w * 0.55 * intensity;
+    ctx.fillStyle = '#e8a020';
+    roundRect(x + w * 0.4, y + 2, Math.max(posW, 5), h - 4, 3);
+    ctx.fill();
+
+    ctx.strokeStyle = '#555';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.4, y + 2);
+    ctx.lineTo(x + w * 0.4, y + h - 2);
+    ctx.stroke();
+
+    ctx.fillStyle = 'white';
+    ctx.font = 'bold 12px Malgun Gothic';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('(−)극', x + w * 0.19, y + h / 2);
+    ctx.fillStyle = '#222';
+    ctx.fillText('(+)극', x + w * 0.72, y + h / 2);
+    ctx.textBaseline = 'alphabetic';
+    ctx.restore();
+}
+
+// ── 교과서 전구 ──
+function drawTextbookLamp(x, y, r, on, volt) {
+    const intensity = on ? volt / 12 : 0;
+    ctx.save();
+    if (on && intensity > 0) {
+        const grd = ctx.createRadialGradient(x, y, 0, x, y, r * 3.5 * intensity);
+        grd.addColorStop(0, `rgba(255,240,80,${0.55 * intensity})`);
+        grd.addColorStop(1, 'rgba(255,240,80,0)');
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.arc(x, y, r * 3.5 * intensity, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(x, y - r * 0.15, r, 0, Math.PI * 2);
+    ctx.fillStyle = on
+        ? `rgba(255,240,${Math.floor(80*(1-intensity))},${0.5+0.5*intensity})`
+        : 'rgba(200,200,200,0.5)';
+    ctx.shadowBlur = on ? 18 * intensity : 0;
+    ctx.shadowColor = '#ffdd00';
+    ctx.fill();
+    ctx.strokeStyle = '#555';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = '#888';
+    roundRect(x - r*0.4, y + r*0.7, r*0.8, r*0.55, 3);
+    ctx.fill();
+    ctx.strokeStyle = '#555';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.strokeStyle = on ? '#fff' : '#aaa';
+    ctx.lineWidth = on ? 2 : 1.5;
+    ctx.shadowBlur = on ? 8 : 0;
+    ctx.shadowColor = '#fff';
+    ctx.beginPath();
+    ctx.moveTo(x - r*0.3, y + r*0.2);
+    ctx.quadraticCurveTo(x - r*0.15, y - r*0.3, x, y + r*0.05);
+    ctx.quadraticCurveTo(x + r*0.15, y - r*0.3, x + r*0.3, y + r*0.2);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+}
+
+// ── 경로 위 좌표 계산 ──
+function getPathPoint(t, path) {
+    const segs = [];
+    let total = 0;
+    for (let i = 0; i < path.length - 1; i++) {
+        const dx = path[i+1].x - path[i].x;
+        const dy = path[i+1].y - path[i].y;
+        const len = Math.sqrt(dx*dx + dy*dy);
+        segs.push({ len, from: path[i], to: path[i+1] });
+        total += len;
+    }
+    let dist = t * total;
+    for (const seg of segs) {
+        if (dist <= seg.len) {
+            const frac = dist / seg.len;
+            return { x: seg.from.x + (seg.to.x - seg.from.x)*frac,
+                     y: seg.from.y + (seg.to.y - seg.from.y)*frac };
+        }
+        dist -= seg.len;
+    }
+    return path[path.length - 1];
+}
+
+// ── 전자 입자 그리기 ──
+function drawElectrons(path) {
+    const speedScale = voltage / 5;
+    electrons.forEach((e, i) => {
+        e.t += e.speed * speedScale;
+        if (e.t >= 1) e.t -= 1;
+        const pt = getPathPoint(e.t, path);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, e.r, 0, Math.PI * 2);
+        const alpha = 0.7 + 0.3 * Math.sin(animFrame * 0.08 + i);
+        ctx.fillStyle = `rgba(0,180,255,${alpha})`;
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = '#00d4ff';
+        ctx.fill();
+        ctx.fillStyle = 'white';
+        ctx.font = `bold ${e.r * 1.2}px Arial`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('−', pt.x, pt.y + 0.5);
+        ctx.textBaseline = 'alphabetic';
+        ctx.shadowBlur = 0;
+        ctx.restore();
+    });
+}
+
+// ── 말풍선 ──
+function drawSpeechBubble(x, y, msg) {
+    ctx.save();
+    const bw = 148, bh = 56, br = 11;
+    const bx = x - bw / 2, by = y - bh - 10;
+    roundRect(bx, by, bw, bh, br);
+    ctx.fillStyle = 'white';
+    ctx.strokeStyle = '#8aaad0';
+    ctx.lineWidth = 1.8;
+    ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x - 10, by + bh);
+    ctx.lineTo(x + 10, by + bh);
+    ctx.lineTo(x, by + bh + 14);
+    ctx.closePath();
+    ctx.fillStyle = 'white'; ctx.fill();
+    ctx.strokeStyle = '#8aaad0'; ctx.stroke();
+    ctx.fillStyle = '#222';
+    ctx.font = '12px Malgun Gothic';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const lines = msg.split('\n');
+    lines.forEach((line, i) => {
+        ctx.fillText(line, x, by + bh / 2 + (i - (lines.length-1)/2) * 17);
+    });
+    ctx.textBaseline = 'alphabetic';
+    ctx.restore();
+}
+
+// ── 전선 위 다이오드 심볼 ──
+function drawDiodeOnWire(cx, cy, reversed, flowing) {
+    const size = 20;
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (reversed) ctx.scale(-1, 1);
+    ctx.lineWidth = 3;
+    const col = flowing ? '#1a8a1a' : '#aa2222';
+    ctx.strokeStyle = col;
+    ctx.fillStyle   = flowing ? 'rgba(50,200,80,0.35)' : 'rgba(220,60,60,0.25)';
+    ctx.shadowBlur  = flowing ? 10 : 0;
+    ctx.shadowColor = col;
+    ctx.beginPath();
+    ctx.moveTo(-size, -size); ctx.lineTo(-size, size); ctx.lineTo(size, 0);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(size, -size); ctx.lineTo(size, size); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-size-22, 0); ctx.lineTo(-size, 0);
+    ctx.moveTo(size, 0);     ctx.lineTo(size+22, 0);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+
+    ctx.font = 'bold 13px Malgun Gothic';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#333';
+    ctx.fillText('다이오드', cx, cy - 32);
+    ctx.font = '11px Malgun Gothic';
+    ctx.fillStyle = '#c00'; ctx.fillText('A', cx - 28, cy + 36);
+    ctx.fillStyle = '#00c'; ctx.fillText('K', cx + 28, cy + 36);
+}
+
+// ── 다이오드 회로 ──
+function drawDiodeCircuit() {
+    const W = canvas.width, H = canvas.height;
+    const flowing = !isReverse && voltage > 0;
+
+    ctx.fillStyle = '#eef2fa';
+    roundRect(0, 0, W, H, 0); ctx.fill();
+
+    const wireTop = 90, wireBottom = H - 110;
+    const wireLeft = 70, wireRight = W - 80;
+    const battCX = W / 2, battY = H - 88;
+    const battW = 200, battH = 44;
+    const lampX = wireRight, lampY = (wireTop + wireBottom) / 2, lampR = 34;
+
+    // 원자 영역
+    const atomBoxX = wireLeft + 20, atomBoxY = wireTop + 20;
+    const atomBoxW = wireRight - wireLeft - 120, atomBoxH = wireBottom - wireTop - 40;
+    ctx.save();
+    roundRect(atomBoxX, atomBoxY, atomBoxW, atomBoxH, 18);
+    ctx.fillStyle = 'rgba(180,210,240,0.35)';
+    ctx.strokeStyle = '#8aaad0';
+    ctx.lineWidth = 2.5;
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    // 말풍선
+    drawSpeechBubble(
+        atomBoxX + atomBoxW - 120, atomBoxY - 5,
+        isReverse ? '역방향!\n전류가 막혀요' : '순방향!\n전류가 흘러요'
+    );
+
+    // 원자 배열
+    const atomRows = 2, atomCols = 4;
+    const aSpX = (atomBoxW - 60) / atomCols, aSpY = (atomBoxH - 40) / atomRows;
+    const aStartX = atomBoxX + 30 + aSpX / 2, aStartY = atomBoxY + 20 + aSpY / 2;
+    let ai = 0;
+    for (let row = 0; row < atomRows; row++) {
+        for (let col = 0; col < atomCols; col++) {
+            drawAtom(
+                aStartX + col * aSpX, aStartY + row * aSpY, 34,
+                !isReverse,
+                flowing && (ai % 3 === Math.floor(animFrame / 18) % 3)
+            );
+            ai++;
+        }
+    }
+
+    // 전선
+    ctx.save();
+    ctx.strokeStyle = '#222'; ctx.lineWidth = 4; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(wireLeft, wireTop);
+    ctx.lineTo(wireRight - lampR, wireTop);
+    ctx.moveTo(wireRight, wireTop + lampR * 1.2);
+    ctx.lineTo(wireRight, wireBottom);
+    ctx.moveTo(wireRight, wireBottom);
+    ctx.lineTo(battCX + battW / 2, wireBottom);
+    ctx.moveTo(battCX - battW / 2, wireBottom);
+    ctx.lineTo(wireLeft, wireBottom);
+    ctx.moveTo(wireLeft, wireBottom);
+    ctx.lineTo(wireLeft, wireTop);
+    ctx.stroke();
+    ctx.restore();
+
+    drawTextbookBattery(battCX - battW/2, battY - battH/2, battW, battH, voltage);
+
+    // 배터리 연결선
+    ctx.strokeStyle = '#222'; ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(battCX - battW/2, wireBottom);
+    ctx.lineTo(battCX - battW/2, battY - battH/2 + battH/2);
+    ctx.moveTo(battCX + battW/2, battY - battH/2 + battH/2);
+    ctx.lineTo(battCX + battW/2, wireBottom);
+    ctx.stroke();
+
+    drawDiodeOnWire(wireLeft + 40, wireTop, isReverse, flowing);
+    drawTextbookLamp(lampX, lampY, lampR, flowing, voltage);
+
+    if (showDirection && flowing && voltage > 0) {
+        const path = [
+            {x: wireLeft,   y: wireTop},
+            {x: wireRight - lampR, y: wireTop},
+            {x: wireRight,  y: wireTop + lampR * 1.2},
+            {x: wireRight,  y: wireBottom},
+            {x: battCX + battW/2, y: wireBottom},
+            {x: battCX - battW/2, y: wireBottom},
+            {x: wireLeft,   y: wireBottom},
+            {x: wireLeft,   y: wireTop}
+        ];
+        drawElectrons(path);
+    }
+
+    ctx.font = 'bold 15px Malgun Gothic';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = flowing ? '#1a7a1a' : '#aa1a1a';
+    ctx.fillText(flowing ? '✓ 전류가 흐릅니다!' : '✗ 전류가 차단됩니다!', W/2 - 80, H - 20);
+    ctx.font = '13px Malgun Gothic';
+    ctx.fillStyle = '#333';
+    ctx.fillText('전압: ' + voltage.toFixed(1) + 'V', W/2 + 130, H - 20);
+}
+
+// ── 트랜지스터 심볼 ──
+function drawTransistorSymbol2(x, y, flowing, baseOn) {
+    ctx.save();
+    ctx.translate(x, y);
+    const col = flowing ? '#1a8a1a' : '#888';
+    ctx.strokeStyle = col; ctx.lineWidth = 3;
+    ctx.shadowBlur = flowing ? 12 : 0; ctx.shadowColor = col;
+    ctx.beginPath();
+    ctx.arc(0, 0, 38, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.fill(); ctx.stroke();
+
+    ctx.strokeStyle = baseOn ? '#c8880a' : '#888';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(-18, -28); ctx.lineTo(-18, 28); ctx.stroke();
+
+    ctx.strokeStyle = col; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-18, -16); ctx.lineTo(14, -32); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-18, 16); ctx.lineTo(14, 32); ctx.stroke();
+
+    ctx.fillStyle = col;
+    ctx.save();
+    ctx.translate(14, 32);
+    ctx.rotate(Math.atan2(32-16, 14+18));
+    ctx.beginPath();
+    ctx.moveTo(0,0); ctx.lineTo(-12,-5); ctx.lineTo(-12,5);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    ctx.strokeStyle = baseOn ? '#c8880a' : '#888';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-38, 0); ctx.lineTo(-18, 0); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+}
+
+// ── 베이스 스위치 ──
+function drawBaseSwitch2(x, y, on) {
+    ctx.save();
+    ctx.translate(x, y);
+    roundRect(-30, -22, 60, 44, 10);
+    ctx.fillStyle   = on ? 'rgba(81,200,102,0.25)' : 'rgba(100,100,100,0.2)';
+    ctx.strokeStyle = on ? '#51cf66' : '#666';
+    ctx.lineWidth = 2;
+    ctx.fill(); ctx.stroke();
+    ctx.font = 'bold 15px Arial';
+    ctx.fillStyle = on ? '#1a8a1a' : '#888';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(on ? 'ON' : 'OFF', 0, 0);
+    ctx.textBaseline = 'alphabetic';
+    ctx.strokeStyle = on ? '#c8880a' : '#555';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(30, 0); ctx.lineTo(55, 0); ctx.stroke();
+    ctx.restore();
+}
+
+// ── 트랜지스터 회로 ──
+function drawTransistorCircuit() {
+    const W = canvas.width, H = canvas.height;
+    const flowing = baseOn && voltage > 0;
+
+    ctx.fillStyle = '#eef2fa';
+    roundRect(0, 0, W, H, 0); ctx.fill();
+
+    const transX = W/2, transY = H/2 - 20;
+    const topY = 80, botY = H - 110;
+    const leftX = 70, rightX = W - 80;
+    const lampX = rightX, lampY = (topY+botY)/2, lampR = 34;
+    const battCX = leftX + 70, battW = 180, battH = 42;
+    const battY = (topY+botY)/2;
+
+    // 원자 영역
+    const atomBoxX = transX - 140, atomBoxY = topY + 15;
+    const atomBoxW = 280, atomBoxH = botY - topY - 30;
+    ctx.save();
+    roundRect(atomBoxX, atomBoxY, atomBoxW, atomBoxH, 18);
+    ctx.fillStyle = 'rgba(180,240,200,0.3)';
+    ctx.strokeStyle = '#6ab080'; ctx.lineWidth = 2.5;
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    // 원자 배열
+    const atomCols = 3, atomRows = 3;
+    const aSpX = atomBoxW/(atomCols+1), aSpY = atomBoxH/(atomRows+1);
+    let ai = 0;
+    for (let r = 0; r < atomRows; r++) {
+        for (let c = 0; c < atomCols; c++) {
+            drawAtom(
+                atomBoxX + aSpX*(c+1), atomBoxY + aSpY*(r+1), 28,
+                baseOn,
+                flowing && (ai % 3 === Math.floor(animFrame/15) % 3)
+            );
+            ai++;
+        }
+    }
+
+    // 말풍선
+    drawSpeechBubble(
+        transX, atomBoxY - 5,
+        baseOn ? '베이스 ON!\n전류 통과' : '베이스 OFF!\n회로 차단'
+    );
+
+    // 전선
+    ctx.save();
+    ctx.strokeStyle = '#222'; ctx.lineWidth = 4; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(transX, topY); ctx.lineTo(rightX - lampR, topY); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(transX, botY); ctx.lineTo(battCX + battW/2, botY); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(rightX, topY + lampR*1.2); ctx.lineTo(rightX, botY); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(battCX - battW/2, botY);
+    ctx.lineTo(leftX, botY); ctx.lineTo(leftX, topY); ctx.lineTo(transX, topY);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(battCX - battW/2, battY + battH/2); ctx.lineTo(battCX - battW/2, botY);
+    ctx.moveTo(battCX + battW/2, battY + battH/2); ctx.lineTo(battCX + battW/2, botY);
+    ctx.stroke();
+
+    // 베이스 전선
+    ctx.strokeStyle = baseOn ? '#c8880a' : '#555';
+    ctx.lineWidth = 3.5;
+    ctx.setLineDash(baseOn ? [] : [6,4]);
+    ctx.beginPath();
+    ctx.moveTo(transX - 140, transY); ctx.lineTo(transX - atomBoxW/2 - 10, transY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    drawTextbookBattery(battCX - battW/2, battY - battH/2, battW, battH, voltage);
+    drawTextbookLamp(lampX, lampY, lampR, flowing, voltage);
+    drawTransistorSymbol2(transX, transY, flowing, baseOn);
+    drawBaseSwitch2(transX - 190, transY, baseOn);
+
+    if (showDirection && flowing) {
+        const mainPath = [
+            {x: transX, y: topY},
+            {x: rightX - lampR, y: topY},
+            {x: rightX, y: topY + lampR*1.2},
+            {x: rightX, y: botY},
+            {x: battCX + battW/2, y: botY},
+            {x: battCX - battW/2, y: botY},
+            {x: leftX, y: botY}, {x: leftX, y: topY},
+            {x: transX, y: topY}
+        ];
+        drawElectrons(mainPath);
+    }
+
+    ctx.font = 'bold 13px Malgun Gothic'; ctx.textAlign = 'center'; ctx.fillStyle = '#333';
+    ctx.fillText('C (컬렉터)', transX + 70, topY + 18);
+    ctx.fillText('E (이미터)',  transX + 70, botY - 8);
+    ctx.fillText('B (베이스)',  transX - 185, transY - 22);
+    ctx.font = 'bold 15px Malgun Gothic';
+    ctx.fillStyle = flowing ? '#1a7a1a' : '#aa1a1a';
+    ctx.fillText(
+        flowing ? '✓ 베이스 ON → 전류 증폭 통과!' : '✗ 베이스 OFF → 회로 차단!',
+        W/2 - 60, H - 18
+    );
+}
+
+// ── 메인 루프 ──
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (mode === 'diode') drawDiodeCircuit();
+    else                  drawTransistorCircuit();
+    animFrame++;
+    requestAnimationFrame(draw);
+}
+
+// ── 컨트롤 함수 ──
+function switchMode(newMode) {
+    mode = newMode;
+    document.getElementById('diodeTab').classList.toggle('active', mode === 'diode');
+    document.getElementById('transistorTab').classList.toggle('active', mode === 'transistor');
+    const dc = document.getElementById('diodeReverseControl');
+    const tc = document.getElementById('transistorControl');
+    const es = document.getElementById('extraStatus');
+    if (mode === 'transistor') {
+        dc.style.display = 'none';
+        tc.classList.add('visible');
+        document.getElementById('modeDisplay').textContent = '트랜지스터';
+        es.querySelector('.status-label').textContent = '베이스 상태';
+        updateInfo();
+    } else {
+        dc.style.display = 'block';
+        tc.classList.remove('visible');
+        document.getElementById('modeDisplay').textContent = '다이오드';
+        es.querySelector('.status-label').textContent = '연결 방향';
+        updateInfo();
+    }
+    initElectrons();
+    updateStatusDisplay();
+}
+
+function updateVoltage(val) {
+    voltage = parseFloat(val);
+    document.getElementById('voltageDisplay').textContent = voltage.toFixed(1) + 'V';
+    document.getElementById('voltageStatus').textContent  = voltage.toFixed(1) + ' V';
+    updateStatusDisplay();
+}
+
+function toggleDirection() {
+    showDirection = !showDirection;
+    const btn = document.getElementById('directionBtn');
+    btn.textContent = showDirection ? '▶ 전류 흐름 ON' : '■ 전류 흐름 OFF';
+    btn.classList.toggle('on', showDirection);
+}
+
+function toggleReverse() {
+    isReverse = !isReverse;
+    const btn = document.getElementById('reverseBtn');
+    btn.textContent = isReverse ? '⬅ 역방향 연결' : '➡ 순방향 연결';
+    btn.classList.toggle('on', !isReverse);
+    updateStatusDisplay();
+}
+
+function toggleBase() {
+    baseOn = !baseOn;
+    const btn = document.getElementById('baseBtn');
+    btn.textContent = baseOn ? '✅ 베이스 ON' : '⭕ 베이스 OFF';
+    btn.classList.toggle('on', baseOn);
+    updateStatusDisplay();
+}
+
+function updateStatusDisplay() {
+    const curEl   = document.getElementById('currentStatus');
+    const extraEl = document.getElementById('extraStatusValue');
+    if (mode === 'diode') {
+        const f = !isReverse && voltage > 0;
+        curEl.textContent   = f ? '흐름 ✓' : '차단 ✗';
+        curEl.className     = 'status-value ' + (f ? 'status-on' : 'status-off');
+        extraEl.textContent = isReverse ? '역방향' : '순방향';
+        extraEl.className   = 'status-value ' + (isReverse ? 'status-off' : 'status-on');
+    } else {
+        const f = baseOn && voltage > 0;
+        curEl.textContent   = f ? '흐름 ✓' : '차단 ✗';
+        curEl.className     = 'status-value ' + (f ? 'status-on' : 'status-off');
+        extraEl.textContent = baseOn ? 'ON 상태' : 'OFF 상태';
+        extraEl.className   = 'status-value ' + (baseOn ? 'status-on' : 'status-off');
+    }
+}
+
+// ── 설명 칩 업데이트 ──
+function updateInfo() {
+    if (mode === 'diode') {
+        document.getElementById('infoTitle').textContent = '🔴 다이오드';
+        document.getElementById('infoChips').innerHTML = `
+            <div class="chip"><span class="chip-icon">🚦</span> 전류를 <b>한 방향</b>으로만 통과</div>
+            <div class="chip"><span class="chip-icon">➡</span> 순방향 → <b>전류 흐름</b></div>
+            <div class="chip"><span class="chip-icon">⬅</span> 역방향 → <b>전류 차단</b></div>
+            <div class="chip"><span class="chip-icon">💡</span> 활용: <b>LED · 정류회로</b></div>
+        `;
+    } else {
+        document.getElementById('infoTitle').textContent = '🟢 트랜지스터';
+        document.getElementById('infoChips').innerHTML = `
+            <div class="chip"><span class="chip-icon">🎛</span> <b>작은 전류</b>로 큰 전류 제어</div>
+            <div class="chip"><span class="chip-icon">🔌</span> B(베이스) ON → <b>전류 통과</b></div>
+            <div class="chip"><span class="chip-icon">⭕</span> B(베이스) OFF → <b>회로 차단</b></div>
+            <div class="chip"><span class="chip-icon">💻</span> 활용: <b>CPU · 증폭기</b></div>
+        `;
+    }
+}
+
+// ── 시작 ──
+initElectrons();
+updateInfo();
+updateStatusDisplay();
+draw();
+</script>
+</body>
+</html>
